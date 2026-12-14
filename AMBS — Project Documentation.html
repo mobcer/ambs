@@ -1,0 +1,722 @@
+---BEGIN---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMBS — Project Documentation</title>
+<style>
+  :root {
+    --fg: #1a1d27;
+    --fg2: #5a5e6e;
+    --bg: #ffffff;
+    --bg2: #f5f6fa;
+    --bg3: #ecedf1;
+    --acc: #3b6cf6;
+    --acc2: #0d9488;
+    --warn: #b45309;
+    --err: #dc2626;
+    --ok: #16a34a;
+    --border: #d8dbe3;
+    --code-bg: #f6f8fa;
+    --code-border: #e1e4ea;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    color: var(--fg);
+    background: var(--bg);
+    line-height: 1.6;
+    font-size: 15px;
+  }
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 40px 32px 80px 32px;
+  }
+  header.doc-header {
+    border-bottom: 3px solid var(--acc);
+    padding-bottom: 20px;
+    margin-bottom: 32px;
+  }
+  header.doc-header h1 {
+    font-size: 2.2em;
+    margin: 0 0 8px 0;
+    letter-spacing: -0.01em;
+  }
+  header.doc-header .subtitle {
+    color: var(--fg2);
+    font-size: 1.05em;
+    margin: 0 0 14px 0;
+  }
+  header.doc-header .meta {
+    color: var(--fg2);
+    font-size: 0.9em;
+  }
+  header.doc-header .meta strong { color: var(--fg); }
+  nav.toc {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 22px;
+    margin-bottom: 40px;
+  }
+  nav.toc h2 {
+    font-size: 1em;
+    margin: 0 0 10px 0;
+    color: var(--fg2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  nav.toc ol {
+    margin: 0;
+    padding-left: 20px;
+    columns: 2;
+    column-gap: 32px;
+  }
+  nav.toc li { padding: 2px 0; }
+  nav.toc a {
+    color: var(--acc);
+    text-decoration: none;
+  }
+  nav.toc a:hover { text-decoration: underline; }
+  h2.section {
+    font-size: 1.6em;
+    margin: 48px 0 16px 0;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--bg3);
+    scroll-margin-top: 20px;
+  }
+  h3 {
+    font-size: 1.2em;
+    margin: 28px 0 12px 0;
+    color: var(--fg);
+  }
+  h4 {
+    font-size: 1.05em;
+    margin: 20px 0 8px 0;
+    color: var(--fg2);
+  }
+  p { margin: 0 0 14px 0; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--code-border);
+  }
+  pre {
+    font-family: var(--mono);
+    font-size: 0.82em;
+    line-height: 1.5;
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    margin: 0 0 20px 0;
+    white-space: pre;
+    color: #24292f;
+  }
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 1em;
+  }
+  pre.diagram {
+    background: #fbfcfd;
+    border-color: #c8cdd8;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 0 0 20px 0;
+    font-size: 0.92em;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--bg2);
+    font-weight: 600;
+  }
+  tbody tr:nth-child(even) { background: #fafbfc; }
+  ul, ol { margin: 0 0 14px 0; padding-left: 24px; }
+  li { margin: 4px 0; }
+  blockquote {
+    border-left: 4px solid var(--acc);
+    padding: 6px 16px;
+    margin: 0 0 20px 0;
+    background: var(--bg2);
+    border-radius: 0 6px 6px 0;
+    color: var(--fg2);
+  }
+  strong { color: var(--fg); }
+  hr {
+    border: none;
+    border-top: 1px solid var(--bg3);
+    margin: 32px 0;
+  }
+  .pill {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 0.78em;
+    font-weight: 600;
+    background: var(--acc);
+    color: #fff;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  .pill.green { background: var(--ok); }
+  .pill.warn { background: var(--warn); }
+  .pill.red { background: var(--err); }
+  .pill.gray { background: var(--fg2); }
+  .note {
+    background: #eef4ff;
+    border-left: 4px solid var(--acc);
+    padding: 12px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 0 0 20px 0;
+    font-size: 0.95em;
+  }
+  .note strong { color: var(--acc); }
+  footer.doc-footer {
+    margin-top: 60px;
+    padding-top: 20px;
+    border-top: 1px solid var(--bg3);
+    color: var(--fg2);
+    font-size: 0.88em;
+    text-align: center;
+  }
+  @media print {
+    body { font-size: 11pt; }
+    .wrap { max-width: none; padding: 0; }
+    nav.toc { break-inside: avoid; }
+    pre { break-inside: avoid; font-size: 8.5pt; }
+    h2.section { break-after: avoid; }
+    a { color: var(--fg); text-decoration: none; }
+    .no-print { display: none; }
+  }
+  @media (max-width: 720px) {
+    .wrap { padding: 24px 18px 60px 18px; }
+    nav.toc ol { columns: 1; }
+    pre { font-size: 0.72em; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="doc-header">
+  <h1>AMBS — Project Documentation</h1>
+  <p class="subtitle">Evaluate any model + settings combination in Open WebUI by scoring <strong>accuracy</strong> (external judge LLM) and <strong>performance</strong> (local stream telemetry), then rendering a verdict on whether that setup is worth using.</p>
+  <div class="meta">
+    <strong>Version:</strong> 1.0 (design phase) &nbsp;·&nbsp;
+    <strong>Date:</strong> 2026-12-14 &nbsp;·&nbsp;
+    <strong>Delivery:</strong> 2 Open WebUI functions (Filter + Action)
+  </div>
+</header>
+
+<nav class="toc">
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#s1">Component Architecture</a></li>
+    <li><a href="#s2">End-to-End Flow</a></li>
+    <li><a href="#s3">Filter Lifecycle</a></li>
+    <li><a href="#s4">Action Lifecycle</a></li>
+    <li><a href="#s5">Snapshot Contract</a></li>
+    <li><a href="#s6">Judge Prompt Contract</a></li>
+    <li><a href="#s7">Scoring Formulas</a></li>
+    <li><a href="#s8">Valves Configuration</a></li>
+    <li><a href="#s9">Result Card Layout</a></li>
+    <li><a href="#s10">Deployment Summary</a></li>
+    <li><a href="#s11">Open Questions</a></li>
+  </ol>
+</nav>
+
+<!-- ============ SECTION 1 ============ -->
+<h2 class="section" id="s1">1. Component Architecture</h2>
+
+<pre class="diagram">┌─────────────────────────────────────────────────────────────────────┐
+│                   Open WebUI Backend (single process)               │
+│                                                                     │
+│   ┌───────────────────────────┐      ┌───────────────────────────┐  │
+│   │  FILTER  :  AMBS          │      │  ACTION  :  AMBS          │  │
+│   │  (silent tracker)         │      │  (button + scoring)       │  │
+│   │                           │      │                           │  │
+│   │  inlet()   ──► track     │      │  action()  ──► score      │  │
+│   │  stream()  ──► track     │      │  (fires when user clicks  │  │
+│   │  outlet()  ──► snapshot  │      │   the "AMBS" button)      │  │
+│   │                           │      │                           │  │
+│   │  module-level state store │      │  reads snapshot, calls    │  │
+│   │  (per-request dict, TTL)  │      │  judge LLM, renders UI    │  │
+│   └───────────┬───────────────┘      └───────────┬───────────────┘  │
+│               │                                  │                  │
+│               │ writes snapshot                  │ reads snapshot   │
+│               ▼                                  ▼                  │
+│         ┌──────────────────────────────────────────────────┐        │
+│         │   Snapshot handoff  (see §5)                     │        │
+│         │   /tmp/ambs/{message_id}.json   [recommended]    │        │
+│         │   (alternative: message metadata, if OWUI        │        │
+│         │    persists custom fields on the message)        │        │
+│         └──────────────────────────────────────────────────┘        │
+│                                                                     │
+└────────────────────────────────────┬────────────────────────────────┘
+                                     │
+                                     │ HTTP POST (JSON)
+                                     ▼
+                        ┌──────────────────────────┐
+                        │  External Judge LLM      │
+                        │  (OpenAI-compatible API) │
+                        └──────────────────────────┘</pre>
+
+<div class="note">
+<strong>Why two functions:</strong> Open WebUI has no single plugin class with <em>both</em> stream lifecycle hooks (needed for timing/tokens) <em>and</em> a per-message button. The Filter captures the data; the Action presents the button and scoring UI. Together they form one installable unit.
+</div>
+
+<!-- ============ SECTION 2 ============ -->
+<h2 class="section" id="s2">2. End-to-End Flow</h2>
+
+<pre class="diagram"> USER            OPEN WEBUI          FILTER AMBS         ACTION AMBS        JUDGE LLM
+  │                  │                    │                   │                  │
+  │──prompt────────► │                    │                   │                  │
+  │                  │──inlet(body)─────► │                   │                  │
+  │                  │                    │ record inlet_at   │                  │
+  │                  │                    │ record model_id   │                  │
+  │                  │                    │ capture prompt    │                  │
+  │                  │◄──── body ──────── │                   │                  │
+  │                  │                    │                   │                  │
+  │                  │──stream(chunk)───► │                   │                  │
+  │                  │   (repeats)        │ first_token_at    │                  │
+  │                  │                    │ chunks++, usage   │                  │
+  │                  │                    │ tool_call events  │                  │
+  │                  │◄──── event ─────── │                   │                  │
+  │                  │                    │                   │                  │
+  │                  │──outlet(body)────► │                   │                  │
+  │                  │                    │ compute:          │                  │
+  │                  │                    │   ttft_ms         │                  │
+  │                  │                    │   total_ms        │                  │
+  │                  │                    │   tool_calls      │                  │
+  │                  │                    │ extract:          │                  │
+  │                  │                    │   user prompt     │                  │
+  │                  │                    │   assistant text  │                  │
+  │                  │                    │ write snapshot    │                  │
+  │                  │◄──── body ──────── │  (file)           │                  │
+  │◄──response────── │                    │                   │                  │
+  │  [AMBS button]   │                    │                   │                  │
+  │                  │                    │                   │                  │
+  │──click AMBS────► │                    │                   │                  │
+  │                  │──action(msg)─────► │                   │                  │
+  │                  │                    │                   │                  │
+  │                  │                    │◄────read snapshot────────────── (file)
+  │                  │                    │                   │                  │
+  │                  │                    │──judge request───────────────────────►│
+  │                  │                    │   (prompt + response + rubric)        │
+  │                  │                    │                   │                  │
+  │                  │                    │◄───judge JSON─────────────────────────│
+  │                  │                    │                   │                  │
+  │                  │                    │ compute P, A, C, V│                  │
+  │                  │                    │ render embed card │                  │
+  │                  │◄──── embed ─────── │                   │                  │
+  │◄──scores +       │                    │                   │                  │
+  │   verdict        │                    │                   │                  │</pre>
+
+<!-- ============ SECTION 3 ============ -->
+<h2 class="section" id="s3">3. Filter Lifecycle (detailed)</h2>
+
+<pre class="diagram">┌──────────────────────────────────────────────────────────────────────────┐
+│ FILTER : AMBS                                                            │
+│                                                                          │
+│   state = module-level dict { rid → per-request record }  (TTL ~300s)    │
+│                                                                          │
+│ ┌────────────────────────────────────────────────────────────────────┐   │
+│ │ inlet(body, __metadata__, __model__, __user__)                     │   │
+│ │                                                                    │   │
+│ │   rid = body.metadata.chat_id + ":" + body.metadata.message_id     │   │
+│ │         (fallback: hash of model + last user message)              │   │
+│ │                                                                    │   │
+│ │   state[rid] = {                                                   │   │
+│ │     inlet_at       : time.time()                                   │   │
+│ │     model_id       : body["model"]                                 │   │
+│ │     model_name     : __model__.name                                │   │
+│ │     user_prompt    : last message with role == "user"              │   │
+│ │     first_token_at : None                                          │   │
+│ │     chunks         : 0                                             │   │
+│ │     content_chunks : 0                                             │   │
+│ │     usage          : { prompt_tokens, completion_tokens, total }    │   │
+│ │     tool_calls     : 0                                             │   │
+│ │     finish_reason  : None                                          │   │
+│ │   }                                                                │   │
+│ │                                                                    │   │
+│ │   body.metadata["_ambs_rid"] = rid     ← handshake to stream/outlet│   │
+│ └────────────────────────────────────────────────────────────────────┘   │
+│                                    │                                     │
+│                                    ▼                                     │
+│ ┌────────────────────────────────────────────────────────────────────┐   │
+│ │ stream(event, __metadata__)              (called per SSE chunk)    │   │
+│ │                                                                    │   │
+│ │   rid = __metadata__["_ambs_rid"]                                  │   │
+│ │                                                                    │   │
+│ │   state[rid].chunks += 1                                           │   │
+│ │   if first_token_at is None:                                       │   │
+│ │       state[rid].first_token_at = time.time()                      │   │
+│ │                                                                    │   │
+│ │   delta = event.choices[0].delta                                   │   │
+│ │   if delta.content: state[rid].content_chunks += 1                 │   │
+│ │   if delta.tool_calls:                                             │   │
+│ │       state[rid].tool_calls += count(delta.tool_calls)             │   │
+│ │   if event.usage:  merge into state[rid].usage                     │   │
+│ │   if event.choices[0].finish_reason:                               │   │
+│ │       state[rid].finish_reason = finish_reason                     │   │
+│ └────────────────────────────────────────────────────────────────────┘   │
+│                                    │                                     │
+│                                    ▼                                     │
+│ ┌────────────────────────────────────────────────────────────────────┐   │
+│ │ outlet(body, __metadata__, __user__)                               │   │
+│ │                                                                    │   │
+│ │   rid = __metadata__["_ambs_rid"]                                  │   │
+│ │                                                                    │   │
+│ │   ttft_ms  = (first_token_at - inlet_at) * 1000                    │   │
+│ │   total_ms = (now - inlet_at) * 1000                               │   │
+│ │                                                                    │   │
+│ │   assistant_text = last assistant message content                  │   │
+│ │                                                                    │   │
+│ │   snapshot = {  (see §5 for full schema)                           │   │
+│ │     message_id, chat_id, model_id, model_name,                     │   │
+│ │     user_prompt, assistant_text,                                   │   │
+│ │     timing: { ttft_ms, total_ms },                                 │   │
+│ │     stream: { chunks, content_chunks, finish_reason },             │   │
+│ │     usage:  { prompt_tokens, completion_tokens, total_tokens },    │   │
+│ │     tools:  { tool_calls },                                        │   │
+│ │     captured_at                                                    │   │
+│ │   }                                                                │   │
+│ │                                                                    │   │
+│ │   write /tmp/ambs/{message_id}.json                                │   │
+│ │   (best-effort: also attach to message.metadata if OWUI persists)  │   │
+│ │                                                                    │   │
+│ │   drop state[rid]   (no longer needed)                             │   │
+│ └────────────────────────────────────────────────────────────────────┘   │
+└──────────────────────────────────────────────────────────────────────────┘</pre>
+
+<p><strong>Priority note:</strong> Filter valve <code>priority = 100</code> (same as LLMTrace) is fine — both run at outlet independently. If LLMTrace is present, AMBS does not read or depend on it.</p>
+
+<!-- ============ SECTION 4 ============ -->
+<h2 class="section" id="s4">4. Action Lifecycle (detailed)</h2>
+
+<pre class="diagram">┌──────────────────────────────────────────────────────────────────────────┐
+│ ACTION : AMBS                                                            │
+│                                                                          │
+│   Triggered by user click on the "AMBS" button under a message.          │
+│                                                                          │
+│ ┌────────────────────────────────────────────────────────────────────┐   │
+│ │ action(__message__, __user__, __request__)                         │   │
+│ │                                                                    │   │
+│ │   message_id = __message__["id"]                                   │   │
+│ │   snapshot = read /tmp/ambs/{message_id}.json                      │   │
+│ │   if missing → show "No AMBS data for this message" embed, stop    │   │
+│ │                                                                    │   │
+│ │   user_prompt      = snapshot.user_prompt                          │   │
+│ │   assistant_text   = snapshot.assistant_text                       │   │
+│ │   model_name       = snapshot.model_name                           │   │
+│ │                                                                    │   │
+│ │   ── build judge prompt (see §6) ──                                │   │
+│ │   judge_request = {                                                │   │
+│ │     model : valved judge_model                                     │   │
+│ │     messages : [ {role:"system", rubric},                          │   │
+│ │                  {role:"user", prompt+response} ]                  │   │
+│ │     response_format : json                                         │   │
+│ │   }                                                                │   │
+│ │                                                                    │   │
+│ │   POST  {judge_api_url}/chat/completions                           │   │
+│ │         Authorization: Bearer {judge_api_key}                      │   │
+│ │                                                                    │   │
+│ │   judge_json = parse(response.choices[0].message.content)          │   │
+│ │                                                                    │   │
+│ │   ── compute scores (see §7) ──                                    │   │
+│ │   A = accuracy_score_from_judge  (0–100)                           │   │
+│ │   P = performance_score(snapshot) (0–100)                          │   │
+│ │   C = cost_factor(snapshot)       (0–100)                          │   │
+│ │   V = wA*A + wP*P - wC*C          (verdict score)                  │   │
+│ │                                                                    │   │
+│ │   verdict_label = label(V)   (WORTH / MARGINAL / NOT WORTH)        │   │
+│ │                                                                    │   │
+│ │   ── render embed card (see §9) ──                                 │   │
+│ │   emit embed                                                        │   │
+│ │   (optional) delete snapshot file                                   │   │
+│ └────────────────────────────────────────────────────────────────────┘   │
+└──────────────────────────────────────────────────────────────────────────┘</pre>
+
+<!-- ============ SECTION 5 ============ -->
+<h2 class="section" id="s5">5. Snapshot Contract (Filter → Action handoff)</h2>
+
+<p>The single file written by Filter outlet, read by Action.</p>
+
+<pre><code>{
+  "schema_version": 1,
+  "captured_at": 1731234567.89,
+
+  "message_id": "abc123",
+  "chat_id": "chat-789",
+  "model_id": "gpt-4o",
+  "model_name": "GPT-4o",
+
+  "user_prompt": "…original user text…",
+  "assistant_text": "…full model response…",
+
+  "timing": {
+    "ttft_ms": 412,
+    "total_ms": 6210
+  },
+
+  "stream": {
+    "chunks": 188,
+    "content_chunks": 171,
+    "finish_reason": "stop"
+  },
+
+  "usage": {
+    "prompt_tokens": 214,
+    "completion_tokens": 655,
+    "total_tokens": 869
+  },
+
+  "tools": {
+    "tool_calls": 0
+  }
+}</code></pre>
+
+<p><strong>Handoff mechanism:</strong> file at <code>/tmp/ambs/{message_id}.json</code> (configurable path in Valves). Survives page reloads and the 300s in-memory TTL. If a shared filesystem isn't available (multi-instance deployment), fall back to a <code>sys.modules</code> scan for the Filter's module-level state store — but file is the default.</p>
+
+<!-- ============ SECTION 6 ============ -->
+<h2 class="section" id="s6">6. Judge Prompt Contract</h2>
+
+<p>System message establishes the rubric. User message carries the original prompt and the model's answer.</p>
+
+<h4>System prompt (rubric)</h4>
+<pre><code>You are an impartial evaluator. Given a user PROMPT and a model RESPONSE,
+score the response's ACCURACY only. Do NOT consider speed, cost, or style.
+
+Return a strict JSON object with these fields:
+
+  accuracy_score        int  0–100   overall accuracy (composite)
+  factuality            int  0–100   are claims true / verifiable
+  completeness          int  0–100   does it answer the whole prompt
+  instruction_following int  0–100   does it follow explicit constraints
+  reason                str          one-sentence justification
+
+The composite accuracy_score should be your honest overall judgment,
+weighted roughly 50% factuality, 25% completeness, 25% instruction_following.
+
+Return ONLY the JSON object. No prose, no markdown fences.</code></pre>
+
+<h4>User message</h4>
+<pre><code>PROMPT
+------
+{user_prompt}
+
+RESPONSE
+--------
+{assistant_text}</code></pre>
+
+<h4>Response (parsed)</h4>
+<pre><code>{
+  "accuracy_score": 82,
+  "factuality": 85,
+  "completeness": 75,
+  "instruction_following": 90,
+  "reason": "Correct facts, but omitted one requested detail."
+}</code></pre>
+
+<p><strong>A</strong> = <code>accuracy_score</code> from the judge (0–100). Sub-scores are shown on the card for transparency but don't enter the verdict math.</p>
+
+<!-- ============ SECTION 7 ============ -->
+<h2 class="section" id="s7">7. Scoring Formulas</h2>
+
+<h3>7.1 Performance score <code>P</code> (0–100)</h3>
+<p>Five inputs, each normalized to 0–100, then weighted. Penalty subtracted for tool calls.</p>
+
+<pre><code>S_ttft    = clamp(100 − ttft_ms / 50,    0, 100)    // 5s → 0 pts
+S_total   = clamp(100 − total_ms / 600,  0, 100)    // 60s → 0 pts
+S_chunks  = clamp(throughput × 2,        0, 100)    // 50 ch/s → 100 pts
+            where throughput = chunks / (total_ms / 1000)
+S_tokens  = clamp(100 − total_tokens / 50, 0, 100)  // 5000 tok → 0 pts
+
+tool_penalty = min(20, tool_calls × 5)              // −5 per call, max −20
+
+P = 0.30·S_ttft
+  + 0.25·S_total
+  + 0.15·S_chunks
+  + 0.30·S_tokens
+  − tool_penalty
+clamp(P, 0, 100)</code></pre>
+
+<p>All weights are <code>Valves</code> parameters — tune without code edits.</p>
+
+<h3>7.2 Cost factor <code>C</code> (0–100)</h3>
+<p>Flat rate, one number in Valves: <code>cost_reference_tokens</code> = token count at which <code>C = 50</code>.</p>
+
+<pre><code>C = clamp(100 × total_tokens / (2 × cost_reference_tokens), 0, 100)</code></pre>
+
+<p>Default <code>cost_reference_tokens = 2000</code>:</p>
+
+<table>
+  <thead><tr><th>total_tokens</th><th>C</th></tr></thead>
+  <tbody>
+    <tr><td>0</td><td>0</td></tr>
+    <tr><td>500</td><td>12</td></tr>
+    <tr><td>1000</td><td>25</td></tr>
+    <tr><td>2000</td><td>50</td></tr>
+    <tr><td>4000</td><td>100</td></tr>
+  </tbody>
+</table>
+
+<p>Optional: add a latency cost term if you want time to count toward cost too — <code>C = clamp(C_tokens + total_ms/600, 0, 100)</code>. Off by default; left as a Valves toggle.</p>
+
+<h3>7.3 Accuracy score <code>A</code> (0–100)</h3>
+<p>Taken directly from the judge JSON: <code>A = judge.accuracy_score</code>. Clamped to [0, 100].</p>
+
+<h3>7.4 Verdict score <code>V</code></h3>
+
+<pre><code>V = wA·A + wP·P − wC·C
+
+defaults:  wA = 0.55,  wP = 0.35,  wC = 0.10</code></pre>
+
+<p>All weights in Valves. <code>wA + wP</code> need not equal 1 — only the relative scale matters.</p>
+
+<h3>7.5 Verdict labels</h3>
+
+<pre><code>V ≥ 75          →  ✅ WORTH USING
+50 ≤ V &lt; 75     →  ⚠️  MARGINAL
+V &lt; 50          →  ❌ NOT WORTH USING</code></pre>
+
+<p>Thresholds in Valves.</p>
+
+<!-- ============ SECTION 8 ============ -->
+<h2 class="section" id="s8">8. Valves Configuration</h2>
+
+<h3>Filter <code>AMBS</code> — Valves</h3>
+
+<table>
+  <thead><tr><th>Valve</th><th>Default</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td><code>enabled</code></td><td><code>true</code></td><td>Master switch</td></tr>
+    <tr><td><code>priority</code></td><td><code>100</code></td><td>Outlet ordering (higher = later)</td></tr>
+    <tr><td><code>snapshot_dir</code></td><td><code>/tmp/ambs</code></td><td>Where snapshot JSON files are written</td></tr>
+    <tr><td><code>snapshot_ttl_seconds</code></td><td><code>3600</code></td><td>Cleanup window for old snapshots</td></tr>
+    <tr><td><code>debug</code></td><td><code>false</code></td><td>Verbose logging</td></tr>
+  </tbody>
+</table>
+
+<h3>Action <code>AMBS</code> — Valves</h3>
+
+<h4>Judge provider</h4>
+<table>
+  <thead><tr><th>Valve</th><th>Default</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td><code>judge_api_url</code></td><td><code>https://api.openai.com/v1</code></td><td>Base URL of OpenAI-compatible endpoint</td></tr>
+    <tr><td><code>judge_api_key</code></td><td><em>(empty, required)</em></td><td>Bearer token</td></tr>
+    <tr><td><code>judge_model</code></td><td><code>gpt-4o-mini</code></td><td>Judge model name</td></tr>
+    <tr><td><code>judge_timeout_seconds</code></td><td><code>30</code></td><td>HTTP timeout</td></tr>
+    <tr><td><code>judge_temperature</code></td><td><code>0.0</code></td><td>Determinism</td></tr>
+  </tbody>
+</table>
+
+<h4>Performance weights</h4>
+<table>
+  <thead><tr><th>Valve</th><th>Default</th></tr></thead>
+  <tbody>
+    <tr><td><code>w_ttft</code></td><td><code>0.30</code></td></tr>
+    <tr><td><code>w_total</code></td><td><code>0.25</code></td></tr>
+    <tr><td><code>w_chunks</code></td><td><code>0.15</code></td></tr>
+    <tr><td><code>w_tokens</code></td><td><code>0.30</code></td></tr>
+    <tr><td><code>tool_call_penalty</code></td><td><code>5</code> (per call)</td></tr>
+    <tr><td><code>tool_penalty_cap</code></td><td><code>20</code></td></tr>
+  </tbody>
+</table>
+
+<h4>Cost</h4>
+<table>
+  <thead><tr><th>Valve</th><th>Default</th></tr></thead>
+  <tbody>
+    <tr><td><code>cost_reference_tokens</code></td><td><code>2000</code></td></tr>
+    <tr><td><code>include_latency_in_cost</code></td><td><code>false</code></td></tr>
+  </tbody>
+</table>
+
+<h4>Verdict</h4>
+<table>
+  <thead><tr><th>Valve</th><th>Default</th></tr></thead>
+  <tbody>
+    <tr><td><code>w_accuracy</code></td><td><code>0.55</code></td></tr>
+    <tr><td><code>w_performance</code></td><td><code>0.35</code></td></tr>
+    <tr><td><code>w_cost</code></td><td><code>0.10</code></td></tr>
+    <tr><td><code>threshold_worth</code></td><td><code>75</code></td></tr>
+    <tr><td><code>threshold_marginal</code></td><td><code>50</code></td></tr>
+  </tbody>
+</table>
+
+<!-- ============ SECTION 9 ============ -->
+<h2 class="section" id="s9">9. Result Card Layout (embed)</h2>
+
+<pre class="diagram">┌──────────────────────────────────────────────────────────┐
+│  AMBS  ·  GPT-4o                                         │
+├──────────────────────────────────────────────────────────┤
+│  Verdict:  ✅ WORTH USING           Score: 78.4 / 100    │
+├──────────────────────────────────────────────────────────┤
+│  Accuracy     82  ████████████████░░░░                   │
+│    factuality 85 · completeness 75 · instruction 90      │
+│    "Correct facts, but omitted one requested detail."    │
+│                                                          │
+│  Performance  74  ███████████████░░░░░                   │
+│    TTFT 412ms · total 6.21s · 188 chunks (30/s)          │
+│    869 tokens · 0 tool calls                             │
+│                                                          │
+│  Cost         22  ████░░░░░░░░░░░░░░░░                   │
+│    869 tokens @ flat-rate reference 2000                 │
+├──────────────────────────────────────────────────────────┤
+│  V = 0.55·82 + 0.35·74 − 0.10·22 = 78.4                  │
+└──────────────────────────────────────────────────────────┘</pre>
+
+<!-- ============ SECTION 10 ============ -->
+<h2 class="section" id="s10">10. Deployment Summary</h2>
+
+<table>
+  <tbody>
+    <tr><td><strong>Install</strong></td><td>2 functions in Open WebUI: Filter <code>AMBS</code> + Action <code>AMBS</code></td></tr>
+    <tr><td><strong>Filter hooks</strong></td><td><code>inlet</code>, <code>stream</code>, <code>outlet</code></td></tr>
+    <tr><td><strong>Action hook</strong></td><td><code>action</code> (button label <code>AMBS</code>)</td></tr>
+    <tr><td><strong>External deps</strong></td><td><code>requests</code> (or <code>httpx</code>) for judge HTTP call</td></tr>
+    <tr><td><strong>Shared state</strong></td><td><code>/tmp/ambs/{message_id}.json</code> (one file per evaluated message)</td></tr>
+    <tr><td><strong>LLMTrace dependency</strong></td><td><strong>None</strong> — AMBS is self-contained</td></tr>
+    <tr><td><strong>Requires</strong></td><td>Open WebUI version with Filter <code>stream</code> hook + Action support (0.11+)</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ SECTION 11 ============ -->
+<h2 class="section" id="s11">11. Open Questions Before We Code</h2>
+
+<ol>
+  <li><strong>Snapshot cleanup</strong> — delete after first AMBS click, or keep for re-evaluation until <code>snapshot_ttl_seconds</code>? (Recommendation: keep, so users can re-run the judge with different weights.)</li>
+  <li><strong>Judge model fallback</strong> — if the judge API returns non-JSON or errors, show a graceful error embed, or retry once with a stricter prompt?</li>
+  <li><strong>Cost reference default</strong> — <code>2000 tokens = C=50</code>. Sensible anchor for your typical responses, or do you want a different reference?</li>
+  <li><strong>Sub-score visibility</strong> — show the judge's <code>factuality / completeness / instruction_following</code> on the card (recommended for transparency), or collapse them under a "details" toggle?</li>
+</ol>
+
+<footer class="doc-footer">
+  AMBS — Project Documentation &nbsp;·&nbsp; Version 1.0 &nbsp;·&nbsp; 2026-12-14<br>
+  Print this page (Ctrl/Cmd + P) → Save as PDF for a downloadable copy.
+</footer>
+
+</div>
+</body>
+</html>
+---END---
