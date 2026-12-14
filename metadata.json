@@ -1,8 +1,0 @@
-{
-  "name": "ambs",
-  "description": "Evaluate any model and settings combination in Open WebUI by scoring accuracy with an external judge LLM and performance via local stream telemetry, then rendering a verdict.",
-  "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
-}

@@ -2,28 +2,211 @@
 
 Evaluate any model + settings combination in Open WebUI by scoring **accuracy** (external judge LLM) and **performance** (local stream telemetry), then rendering a verdict on whether that setup is worth using.
 
-For the full technical specification, see [`PROJECT_DOCUMENTATION.md`](./PROJECT_DOCUMENTATION.md).
+- **Version:** 1.1 (Hardened Specification)
+- **Date:** 2026-12-14
+- **Delivery:** 2 Open WebUI Python functions (`Filter AMBS` + `Action AMBS`)
 
-## Architecture
+---
 
-AMBS pairs two Open WebUI backend functions with a companion evaluation workbench:
+## 1. Component Architecture
 
-1. **Filter AMBS (`inlet`, `stream`, `outlet`)** — Silently tracks `perf_counter()` timing, chunk throughput, tool calls, generation settings (`temperature`, `top_p`, `top_k`, `num_ctx`, `max_tokens`, `repeat_penalty`, `seed`), and multi-turn context, writing an atomic snapshot to `/tmp/ambs/{message_id}.json`.
-2. **Action AMBS (`action`)** — Fires on clicking the **AMBS** button under a message, reads the snapshot, emits live status via `__event_emitter__`, scores accuracy asynchronously (`httpx.AsyncClient`) against an external OpenAI-compatible Judge LLM, caches the judgment, and renders the Verdict Card.
+Open WebUI has no single plugin class that provides both stream lifecycle hooks (required for timing, chunk counting, and token usage) and a per-message UI button. AMBS splits cleanly into two cooperating functions inside the Open WebUI backend:
 
-## Scoring Model (0–100 Scale)
+1. **`Filter AMBS` (Silent Tracker)**
+   - Hooks: `inlet()`, `stream()`, `outlet()`
+   - Captures request metadata, generation settings (`temperature`, `top_p`, `top_k`, `num_ctx`, `max_tokens`, `repeat_penalty`, `seed`), multi-turn context, `perf_counter()` timing, chunk counts, tool calls, and token usage.
+   - Writes an atomic snapshot JSON file to `/tmp/ambs/{message_id}.json`.
+2. **`Action AMBS` (On-Demand Scoring & Verdict Card)**
+   - Hook: `action()` (triggered by clicking the **AMBS** button under an assistant message)
+   - Reads the snapshot, emits live status via `__event_emitter__`, calls the external Judge LLM asynchronously using `httpx.AsyncClient`, computes `P`, `C`, `E`, `A`, and `V`, caches the judge result in the snapshot, and renders the Result Card embed.
 
-- **Accuracy `A` (0–100):** Returned by the Judge LLM (`accuracy_score`, weighted ~50% `factuality`, 25% `completeness`, 25% `instruction_following`, plus a 1-sentence `reason`).
-- **Performance `P` (0–100):** Measures responsiveness and speed only (`S_ttft`, `S_tps`, `S_chunks`, minus `tool_penalty`), without double-penalizing response length.
-- **Cost `C` & Efficiency `E` (0–100):** `C = clamp(100 * total_tokens / (2 * cost_reference_tokens), 0, 100)` (default reference `2000` tokens) and `E = 100 - C`.
-- **Verdict `V` (0–100):** `V = (wA·A + wP·P + wE·E) / (wA + wP + wE)` (defaults `0.55 / 0.30 / 0.15`).
-  - **Accuracy Gate:** `A < min_accuracy_floor` (default `50`) → **Not Worth Using**
-  - `V ≥ 75` → **Worth Using**
-  - `50 ≤ V < 75` → **Marginal**
-  - `V < 50` → **Not Worth Using**
+---
 
-## Reliability Safeguards (v1.1)
+## 2. End-to-End Flow
 
-- Atomic snapshot writes (`.tmp` + `os.replace()`) and TTL cleanup for expired in-memory states and snapshot files.
-- Safe fallbacks for non-streaming responses (`ttft_ms = total_ms`) and omitted `usage` fields (`~len/4` char estimate flagged as `usage_estimated`).
-- Judge response parsing strips `<think>...</think>` blocks and markdown fences, clamps scores to `[0, 100]`, and retries once on malformed JSON or HTTP `429`/`5xx`.
+1. User sends a prompt in Open WebUI.
+2. `Filter AMBS` runs `inlet(body, __metadata__, __model__, __user__)`:
+   - Records `inlet_at = time.perf_counter()`.
+   - Sweeps expired entries (`> 300s`) from the in-memory `state` dict.
+   - Extracts `model_id`, `model_name`, generation `settings`, and recent turn context (`context_messages`).
+   - Attaches `_ambs_rid` to `body["metadata"]`.
+3. As Open WebUI streams chunks, `Filter AMBS` runs `stream(event, __metadata__)`:
+   - Records `first_token_at = time.perf_counter()` on the first chunk (`streaming = True`).
+   - Increments `chunks` and `content_chunks`, counts `delta.tool_calls`, and captures `usage` and `finish_reason`.
+4. When the response finishes, `Filter AMBS` runs `outlet(body, __metadata__, __user__)`:
+   - Computes `ttft_ms` and `total_ms` using `perf_counter()` (if non-streaming, `ttft_ms = total_ms`, `streaming = False`).
+   - Falls back to character-based token estimation (`~len(text) / 4`) if upstream omits `usage`, setting `usage_estimated: true`.
+   - Writes `/tmp/ambs/{sanitized_message_id}.json` atomically (`write .tmp` → `os.replace()`), and cleans up snapshots older than `snapshot_ttl_seconds`.
+5. User clicks the **AMBS** button under the message.
+6. `Action AMBS` runs `async def action(__message__, __user__, __event_emitter__)`:
+   - Reads `/tmp/ambs/{message_id}.json` (if missing, shows `"No AMBS telemetry snapshot found for this message"`).
+   - Uses cached judge result if already scored with the same `judge_model`; otherwise emits `"Scoring accuracy with Judge LLM..."` and calls `{judge_api_url}/chat/completions` via `httpx.AsyncClient`.
+   - Parses JSON (stripping `<think>...</think>` and markdown fences; retries once on malformed JSON or HTTP `429`/`5xx`, never on `401`/`403`/`404`).
+   - Computes `P`, `C`, `E`, `A`, and `V`, caches the judge output in the snapshot, and renders the Result Card.
+
+---
+
+## 3. Snapshot Contract (Filter → Action Handoff)
+
+Stored at `/tmp/ambs/{message_id}.json` (retained until `snapshot_ttl_seconds`):
+
+```json
+{
+  "schema_version": 2,
+  "captured_at": 1731234567.89,
+  "message_id": "abc123",
+  "chat_id": "chat-789",
+  "model_id": "qwen2.5:14b-instruct",
+  "model_name": "Qwen 2.5 14B",
+  "settings": {
+    "temperature": 0.4,
+    "top_p": 0.9,
+    "top_k": 40,
+    "num_ctx": 8192,
+    "max_tokens": 1024,
+    "repeat_penalty": 1.1,
+    "seed": 42
+  },
+  "context_messages": [
+    { "role": "user", "content": "…" }
+  ],
+  "user_prompt": "…original user text…",
+  "assistant_text": "…full model response…",
+  "timing": {
+    "ttft_ms": 412,
+    "total_ms": 6210,
+    "decode_ms": 5798,
+    "decode_tps": 112.9
+  },
+  "stream": {
+    "streaming": true,
+    "chunks": 188,
+    "content_chunks": 171,
+    "finish_reason": "stop"
+  },
+  "usage": {
+    "prompt_tokens": 214,
+    "completion_tokens": 655,
+    "total_tokens": 869,
+    "usage_estimated": false
+  },
+  "tools": {
+    "tool_calls": 0
+  },
+  "cached_judge": null
+}
+```
+
+---
+
+## 4. Judge Prompt Contract
+
+The external Judge LLM evaluates **accuracy only** (never speed or token cost):
+
+```text
+You are an impartial evaluator. Given a user PROMPT (and optional recent conversation context) and a model RESPONSE,
+score the response's ACCURACY only. Do NOT consider speed, cost, or style.
+
+Return a strict JSON object with these fields:
+  accuracy_score        int  0-100   overall accuracy (composite)
+  factuality            int  0-100   are claims true / verifiable
+  completeness          int  0-100   does it answer the whole prompt
+  instruction_following int  0-100   does it follow explicit constraints
+  reason                str          one-sentence justification
+
+The composite accuracy_score should reflect ~50% factuality, 25% completeness, 25% instruction_following.
+Return ONLY the JSON object. No prose, no markdown fences.
+```
+
+---
+
+## 5. Scoring Formulas (True 0–100 Scale)
+
+### Performance Score `P` (0–100)
+Measures responsiveness and generation speed only (never penalizes thorough responses for token length):
+
+```text
+decode_ms  = max(1, total_ms - ttft_ms)
+decode_tps = completion_tokens / (decode_ms / 1000)   (if streaming; else completion_tokens / (total_ms / 1000))
+chunk_tps  = chunks / (total_ms / 1000)
+
+S_ttft   = clamp(100 - ttft_ms / 50, 0, 100)          // 0 ms -> 100 pts, 5000 ms -> 0 pts
+S_tps    = clamp((decode_tps / 50) * 100, 0, 100)     // 50 tok/s -> 100 pts
+S_chunks = clamp(chunk_tps * 2, 0, 100)               // 50 chunks/s -> 100 pts (falls back to S_tps if non-streaming)
+
+tool_penalty = min(20, tool_calls * 5)                // -5 per tool call, max -20
+
+P = clamp(0.40 * S_ttft + 0.45 * S_tps + 0.15 * S_chunks - tool_penalty, 0, 100)
+```
+
+### Cost `C`, Efficiency `E`, Accuracy `A`, and Verdict `V` (0–100)
+
+```text
+C = clamp(100 * total_tokens / (2 * cost_reference_tokens), 0, 100)   // default ref = 2000 tokens -> C = 50
+E = clamp(100 - C, 0, 100)
+A = clamp(judge.accuracy_score, 0, 100)
+
+V = (wA * A + wP * P + wE * E) / (wA + wP + wE)                       // defaults: wA=0.55, wP=0.30, wE=0.15
+```
+
+**Hard Accuracy Gate:**
+
+```text
+if A < min_accuracy_floor (default 50):   -> NOT WORTH USING
+elif V >= threshold_worth (default 75):   -> WORTH USING
+elif V >= threshold_marginal (default 50):-> MARGINAL
+else:                                     -> NOT WORTH USING
+```
+
+---
+
+## 6. Simplified Valves Configuration
+
+### `Filter AMBS`
+| Valve | Default | Purpose |
+|---|---|---|
+| `enabled` | `true` | Master switch |
+| `priority` | `100` | Filter ordering |
+| `snapshot_dir` | `/tmp/ambs` | Snapshot JSON directory |
+| `snapshot_ttl_seconds` | `3600` | Retention window before cleanup |
+| `debug` | `false` | Verbose non-secret logging |
+
+### `Action AMBS`
+| Valve | Default | Purpose |
+|---|---|---|
+| `judge_api_url` | `https://api.openai.com/v1` | OpenAI-compatible Judge base URL |
+| `judge_api_key` | *(empty)* | Bearer token (never logged) |
+| `judge_model` | `gpt-4o-mini` | Judge model ID |
+| `judge_timeout_seconds` | `30` | Async HTTP timeout |
+| `w_accuracy` | `0.55` | Accuracy weight |
+| `w_performance` | `0.30` | Performance (TTFT + TPS) weight |
+| `w_efficiency` | `0.15` | Token efficiency (`100 − C`) weight |
+| `cost_reference_tokens` | `2000` | Token count where `C = 50` |
+| `min_accuracy_floor` | `50` | Minimum `A` required to pass gate |
+| `threshold_worth` | `75` | Minimum `V` for `WORTH USING` |
+| `threshold_marginal` | `50` | Minimum `V` for `MARGINAL` |
+
+---
+
+## 7. Result Card Layout (Embed)
+
+```text
+┌────────────────────────────────────────────────────────────────────┐
+│  AMBS  ·  Qwen 2.5 14B  (temp=0.4 · top_p=0.9 · ctx=8192)          │
+├────────────────────────────────────────────────────────────────────┤
+│  Verdict:  WORTH USING                             Score: 80.7/100 │
+├────────────────────────────────────────────────────────────────────┤
+│  Accuracy     82  ████████████████░░░░                             │
+│    factuality 85 · completeness 75 · instruction 90                │
+│    "Correct facts, but omitted one requested detail."              │
+│                                                                    │
+│  Performance  80  ████████████████░░░░                             │
+│    TTFT 412ms · decode 112.9 tok/s · 188 chunks (30/s)             │
+│    0 tool calls · streaming                                        │
+│                                                                    │
+│  Efficiency   78  ███████████████░░░░░   (Cost C = 22)             │
+│    869 tokens @ 2000-token reference                               │
+├────────────────────────────────────────────────────────────────────┤
+│  V = 0.55·82 + 0.30·80 + 0.15·78 = 80.7                            │
+└────────────────────────────────────────────────────────────────────┘
+```
