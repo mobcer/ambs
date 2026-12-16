@@ -1,0 +1,13 @@
+{
+  "name": "ambs",
+  "private": true,
+  "version": "1.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "build": "node --check server.mjs",
+    "start": "node server.mjs",
+    "lint": "node --check server.mjs"
+  },
+  "dependencies": {}
+}

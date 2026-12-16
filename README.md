@@ -112,6 +112,7 @@ Return a strict JSON object with these fields:
   factuality            int  0-100   are claims true / verifiable
   completeness          int  0-100   does it answer the whole prompt
   instruction_following int  0-100   does it follow explicit constraints
+  task_complexity       str          "simple", "standard", or "complex"
   reason                str          one-sentence justification
 
 The composite accuracy_score should reflect ~50% factuality, 25% completeness, 25% instruction_following.
@@ -120,33 +121,35 @@ Return ONLY the JSON object. No prose, no markdown fences.
 
 ---
 
-## 5. Scoring Formulas (True 0–100 Scale)
+## 5. Scoring Formulas (Proposal 3: Fair Workload-Adjusted Scoring)
 
-### Performance Score `P` (0–100)
-Measures responsiveness and generation speed only (never penalizes thorough responses for token length):
+When `adaptive_fair_scoring` is enabled (default), AMBS classifies each request into `simple` (`Quick Q&A`), `standard` (`Standard Task`), or `complex` (`Deep / Tool-Assisted`, promoted automatically when KB/RAG context, web search, tools, or `<think>` reasoning are detected):
 
+### Speed Score `P` (0–100)
 ```text
-decode_ms  = max(1, total_ms - ttft_ms)
-decode_tps = completion_tokens / (decode_ms / 1000)   (if streaming; else completion_tokens / (total_ms / 1000))
-chunk_tps  = chunks / (total_ms / 1000)
+expected_prep_s  = base_prep(tier) + kb_allowance(prompt_tokens) + tool_allowance + thinking_allowance
+expected_total_s = expected_prep_s + max(0.5, completion_tokens / 35)
+speed_ratio      = expected_total_s / max(0.25, total_s)
 
-S_ttft   = clamp(100 - ttft_ms / 50, 0, 100)          // 0 ms -> 100 pts, 5000 ms -> 0 pts
-S_tps    = clamp((decode_tps / 50) * 100, 0, 100)     // 50 tok/s -> 100 pts
-S_chunks = clamp(chunk_tps * 2, 0, 100)               // 50 chunks/s -> 100 pts (falls back to S_tps if non-streaming)
-
-tool_penalty = min(20, tool_calls * 5)                // -5 per tool call, max -20
-
-P = clamp(0.40 * S_ttft + 0.45 * S_tps + 0.15 * S_chunks - tool_penalty, 0, 100)
+S_ratio = 75 + 25 * clamp((speed_ratio - 1) / 0.45, 0, 1)   (if speed_ratio >= 1; else 75 * speed_ratio)
+S_tps   = clamp((decode_tps / 45) * 100, 0, 100)
+P       = clamp(0.65 * S_ratio + 0.35 * S_tps, 0, 100)       // no penalty for tool calls
 ```
 
-### Cost `C`, Efficiency `E`, Accuracy `A`, and Verdict `V` (0–100)
-
+### Cost `C`, Conciseness `E`, Accuracy `A`, and Adaptive Verdict `V` (0–100)
 ```text
-C = clamp(100 * total_tokens / (2 * cost_reference_tokens), 0, 100)   // default ref = 2000 tokens -> C = 50
-E = clamp(100 - C, 0, 100)
-A = clamp(judge.accuracy_score, 0, 100)
+effective_tokens = completion_tokens + 0.25 * min(prompt_tokens, 1200)
+effective_ref    = cost_reference_tokens * {simple: 0.45, standard: 1.0, complex: 2.2}
+C                = clamp(100 * effective_tokens / (2 * effective_ref), 0, 100)
+E                = clamp(100 - C, 0, 100)
+A                = clamp(judge.accuracy_score, 0, 100)
 
-V = (wA * A + wP * P + wE * E) / (wA + wP + wE)                       // defaults: wA=0.55, wP=0.30, wE=0.15
+Weights:
+  Quick Q&A (simple):              wA=0.45, wP=0.40, wE=0.15
+  Standard Task:                   uses configured Valves (default 0.55 / 0.30 / 0.15)
+  Deep / Tool-Assisted (complex):  wA=0.75, wP=0.15, wE=0.10
+
+V = wA * A + wP * P + wE * E
 ```
 
 **Hard Accuracy Gate:**
@@ -168,7 +171,7 @@ else:                                     -> NOT WORTH USING
 | `enabled` | `true` | Master switch |
 | `priority` | `100` | Filter ordering |
 | `snapshot_dir` | `/tmp/ambs` | Snapshot JSON directory |
-| `snapshot_ttl_seconds` | `3600` | Retention window before cleanup |
+| `snapshot_ttl_seconds` | `86400` | Retention window before cleanup |
 | `debug` | `false` | Verbose non-secret logging |
 
 ### `Action AMBS`
@@ -176,12 +179,17 @@ else:                                     -> NOT WORTH USING
 |---|---|---|
 | `judge_api_url` | `https://api.openai.com/v1` | OpenAI-compatible Judge base URL |
 | `judge_api_key` | *(empty)* | Bearer token (never logged) |
-| `judge_model` | `gpt-4o-mini` | Judge model ID |
-| `judge_timeout_seconds` | `30` | Async HTTP timeout |
-| `w_accuracy` | `0.55` | Accuracy weight |
-| `w_performance` | `0.30` | Performance (TTFT + TPS) weight |
-| `w_efficiency` | `0.15` | Token efficiency (`100 − C`) weight |
-| `cost_reference_tokens` | `2000` | Token count where `C = 50` |
+| `judge_model` | `gpt-4o-mini` | Primary Judge model ID |
+| `fallback_judge_models` | *(empty)* | Comma-separated backup Judge models on `429`/`5xx` |
+| `reasoning_effort` | *(empty)* | Optional reasoning effort for thinking models |
+| `judge_timeout_seconds` | `60` | Async HTTP timeout |
+| `proxy_url` | *(empty)* | Optional SOCKS5 / HTTP proxy (`socks5h://127.0.0.1:10808`) |
+| `enable_web_search` | `false` | Live web search context via `ddgs` or Groq `browser_search` |
+| `adaptive_fair_scoring` | `true` | Proposal 3 workload-adjusted speed, budget & verdict weights |
+| `w_accuracy` | `0.55` | Standard task accuracy weight |
+| `w_performance` | `0.30` | Standard task speed weight |
+| `w_efficiency` | `0.15` | Standard task conciseness weight |
+| `cost_reference_tokens` | `2000` | Base token budget for Standard tasks |
 | `min_accuracy_floor` | `50` | Minimum `A` required to pass gate |
 | `threshold_worth` | `75` | Minimum `V` for `WORTH USING` |
 | `threshold_marginal` | `50` | Minimum `V` for `MARGINAL` |
