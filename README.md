@@ -13,6 +13,7 @@ Evaluate any model + settings combination in **Open WebUI (`0.14.0+`)** by combi
 |---|---|
 | `ambs_filter.py` | **AMBS Filter** — Silent Open WebUI Filter (`inlet`, `stream`, `outlet`) capturing timing, tokens, settings, and RAG/tool/thinking workload signals. |
 | `ambs_action.py` | **AMBS** — On-demand Open WebUI Action (`action`) with SOCKS5/HTTP proxy support, fallback Judge models, live web-search fact-checking, Proposal 3 fair scoring, and dark-mode embed card. |
+| `server.mjs` & `package.json` | Lightweight zero-dependency Node.js preview/health server on port `3000`. |
 | `README.md` | Project architecture, snapshot contract, scoring formulas, and Valves reference. |
 
 ---
