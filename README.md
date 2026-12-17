@@ -240,27 +240,7 @@ Valves are grouped by `[API]`, `[Proxy]`, `[Web Search]`, `[Scoring]`, and `[Sto
 
 ## 7. Result Card Layout (Dark-Mode Auto-Resizing Embed)
 
-```text
-┌──────────────────────────────────────────────────────────────────────┐
-│  AMBS Review · Qwen 2.5 14B                     Checked by gpt-4o    │
-├──────────────────────────────────────────────────────────────────────┤
-│  Worth Using   [Standard Task]               81/100  ★★★★☆           │
-│  Accurate, responsive, and easy to read—good to use.                 │
-├──────────────────────────────────────────────────────────────────────┤
-│  Answer Quality                              85/100  ★★★★☆           │
-│  █████████████████░░░                                                │
-│  Accurate: 90% · Complete: 80% · Followed prompt: 85%                │
-│  "Solid explanation, missed one minor edge case."                     │
-│                                                                      │
-│  Speed                                       78/100  ★★★★☆           │
-│  ███████████████░░░░░                                                │
-│  Fast — started in 0.6s, total 5.8s                                  │
-│  Baseline for Standard Task · fair target ~8.2s                      │
-│                                                                      │
-│  Conciseness                                 76/100  ★★★★☆           │
-│  ███████████████░░░░░                                                │
-│  Balanced length (420 words)                                         │
-├──────────────────────────────────────────────────────────────────────┤
-│  ▸ Technical details (profile, settings, timing, tokens, formula)    │
-└──────────────────────────────────────────────────────────────────────┘
+<img width="600" height="507" alt="image" src="https://github.com/user-attachments/assets/8161ca8f-4a34-48e2-a822-616249fdd7fa" />
+
+
 ```
