@@ -240,7 +240,7 @@ Valves are grouped by `[API]`, `[Proxy]`, `[Web Search]`, `[Scoring]`, and `[Sto
 
 ## 7. Result Card Layout (Dark-Mode Auto-Resizing Embed)
 
-<img width="600" height="507" alt="image" src="https://github.com/user-attachments/assets/8161ca8f-4a34-48e2-a822-616249fdd7fa" />
+<img width="973" height="817" alt="image" src="https://github.com/user-attachments/assets/778d7051-8ae5-4400-9a8a-b690503ab41e" />
 
 
 ```
