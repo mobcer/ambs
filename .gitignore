@@ -1,0 +1,14 @@
+# AI Studio preview harness (not needed for Open WebUI)
+package.json
+server.mjs
+node_modules/
+
+# Python & local caches
+__pycache__/
+*.py[cod]
+*.tmp
+
+# Secrets & local environment
+.env
+.env.*
+!.env.example
